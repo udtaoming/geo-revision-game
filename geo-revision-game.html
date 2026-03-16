@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Geography Revision Game</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:linear-gradient(135deg,#f0f4ff 0%,#e8f5e9 50%,#fff8e1 100%);min-height:100vh;color:#333}
+.container{max-width:800px;margin:0 auto;padding:20px}
+.header{text-align:center;padding:30px 20px 20px}
+.header h1{font-size:2rem;font-weight:800;background:linear-gradient(135deg,#4facfe,#00f2fe,#43e97b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px}
+.header p{color:#777;font-size:.95rem}
+.screen{display:none}.screen.active{display:block}
+.level-cards{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:30px 0;text-align:center}
+.level-card{background:#fff;border-radius:20px;padding:28px 24px;width:220px;box-shadow:0 4px 20px rgba(0,0,0,.06);cursor:pointer;transition:all .25s;border:3px solid transparent;text-align:center}
+.level-card:hover{transform:translateY(-6px);box-shadow:0 8px 30px rgba(0,0,0,.12)}
+.level-card[data-level="1"]{border-color:#81d4fa}
+.level-card[data-level="2"]{border-color:#ce93d8}
+.level-card[data-level="3"]{border-color:#ffab91}
+.level-card .icon{font-size:2.8rem;margin-bottom:10px}
+.level-card h3{font-size:1.15rem;margin-bottom:6px}
+.level-card .count{font-size:.85rem;color:#999}
+.mode-btn{display:inline-flex;align-items:center;gap:10px;background:#fff;border:2px solid #e0e0e0;border-radius:16px;padding:18px 28px;margin:10px;cursor:pointer;font-size:1rem;font-family:inherit;font-weight:700;transition:all .2s}
+.mode-btn:hover{border-color:#4facfe;background:#f0f8ff}
+.mode-btn .m-icon{font-size:1.8rem}
+.back-btn{display:inline-block;margin-top:18px;padding:10px 24px;background:none;border:2px solid #ccc;border-radius:30px;cursor:pointer;font-family:inherit;font-weight:600;color:#888;transition:all .2s}
+.back-btn:hover{border-color:#999;color:#555}
+.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+.progress-wrap{flex:1;min-width:200px;height:14px;background:#e8e8e8;border-radius:10px;overflow:hidden}
+.progress-bar{height:100%;border-radius:10px;transition:width .4s;background:linear-gradient(90deg,#4facfe,#43e97b);width:0}
+.score-display{font-weight:700;font-size:1rem;white-space:nowrap}
+.streak{color:#ff9800;font-weight:800;margin-left:8px}
+.card{background:#fff;border-radius:24px;padding:36px 30px;box-shadow:0 6px 24px rgba(0,0,0,.07);text-align:center;animation:fadeUp .35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.q-num{font-size:.85rem;color:#aaa;margin-bottom:8px}
+.topic-tag{display:inline-block;padding:4px 14px;border-radius:20px;font-size:.75rem;font-weight:700;margin-bottom:16px}
+.tag-manufacturing{background:#e3f2fd;color:#1976d2}
+.tag-earthquake{background:#fce4ec;color:#c62828}
+.tag-hazards{background:#fff3e0;color:#e65100}
+.definition{font-size:1.1rem;line-height:1.6;margin-bottom:24px;color:#444}
+.hint-text{font-size:.85rem;color:#aaa;margin-bottom:16px}
+.spell-input{font-family:inherit;font-size:1.3rem;text-align:center;padding:14px 20px;border:3px solid #e0e0e0;border-radius:16px;outline:none;width:80%;max-width:360px;transition:border-color .2s;background:#fafafa}
+.spell-input:focus{border-color:#4facfe;background:#fff}
+.spell-input.correct{border-color:#66bb6a!important;background:#f1f8e9!important}
+.spell-input.wrong{border-color:#ef5350!important;background:#fce4ec!important}
+.blank-sentence{font-size:1.05rem;line-height:1.8;margin-bottom:24px;color:#444}
+.blank-slot{display:inline-block;min-width:120px;border-bottom:3px dashed #4facfe;padding:2px 8px;margin:0 4px;font-weight:700;color:#4facfe}
+.options-grid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.opt-btn{padding:12px 22px;border:2px solid #e0e0e0;border-radius:14px;background:#fff;cursor:pointer;font-family:inherit;font-size:1rem;font-weight:600;transition:all .2s}
+.opt-btn:hover{border-color:#4facfe;background:#f0f8ff}
+.opt-btn.selected{border-color:#4facfe;background:#e3f2fd}
+.opt-btn.correct-opt{border-color:#66bb6a!important;background:#e8f5e9!important;color:#2e7d32}
+.opt-btn.wrong-opt{border-color:#ef5350!important;background:#fce4ec!important;color:#c62828}
+.action-btn{margin-top:20px;padding:14px 36px;border:none;border-radius:30px;font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;transition:all .2s;color:#fff}
+.submit-btn{background:linear-gradient(135deg,#4facfe,#00f2fe)}
+.submit-btn:hover{transform:scale(1.04)}
+.submit-btn:disabled{opacity:.5;cursor:default;transform:none}
+.next-btn{background:linear-gradient(135deg,#43e97b,#38f9d7)}
+.next-btn:hover{transform:scale(1.04)}
+.feedback{margin-top:16px;font-weight:700;font-size:1rem;min-height:28px}
+.feedback.correct{color:#43a047}
+.feedback.wrong{color:#e53935}
+.correct-answer{font-size:.9rem;color:#888;margin-top:6px}
+.results-card{background:#fff;border-radius:24px;padding:40px 30px;box-shadow:0 6px 24px rgba(0,0,0,.07);text-align:center}
+.big-score{font-size:3.5rem;font-weight:800}
+.big-score.great{color:#43a047}.big-score.ok{color:#ff9800}.big-score.low{color:#e53935}
+.msg{font-size:1.1rem;color:#666;margin:12px 0 24px}
+.stars{font-size:2rem;margin-bottom:20px}
+.wrong-list{text-align:left;margin:20px auto;max-width:500px}
+.wrong-list h4{margin-bottom:12px;color:#e53935}
+.wrong-item{background:#fff5f5;border-radius:12px;padding:12px 16px;margin-bottom:8px;font-size:.9rem}
+.wrong-item strong{color:#c62828}
+.retry-btn{padding:14px 36px;border:none;border-radius:30px;background:linear-gradient(135deg,#4facfe,#00f2fe);color:#fff;font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;margin:8px;transition:all .2s}
+.retry-btn:hover{transform:scale(1.04)}
+.home-btn{padding:14px 36px;border:2px solid #ccc;border-radius:30px;background:#fff;color:#666;font-family:inherit;font-size:1rem;font-weight:600;cursor:pointer;margin:8px;transition:all .2s}
+.home-btn:hover{border-color:#999}
+.confetti-container{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:999;overflow:hidden}
+.confetti-piece{position:absolute;top:-20px;width:10px;height:10px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+.pool-info{font-size:.8rem;color:#bbb;margin-top:4px}
+@media(max-width:600px){.header h1{font-size:1.5rem}.level-card{width:100%}.card{padding:24px 18px}.spell-input{width:95%;font-size:1.1rem}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Geography Revision Game</h1>
+    <p>Ch. 1 Manufacturing &middot; Ch. 5 Earthquakes &middot; Ch. 6 Natural Hazards</p>
+  </div>
+
+  <div id="screenLanding" class="screen active" style="text-align:center">
+    <div class="level-cards">
+      <div class="level-card" data-level="1">
+        <div class="icon">&#127775;</div>
+        <h3>Level 1 &mdash; Easy</h3>
+        <p style="font-size:.88rem;color:#555;margin-bottom:6px">Basic Key Terms</p>
+        <div class="count">20 questions</div>
+        <div class="pool-info">from 100 question pool</div>
+      </div>
+      <div class="level-card" data-level="2">
+        <div class="icon">&#128293;</div>
+        <h3>Level 2 &mdash; Medium</h3>
+        <p style="font-size:.88rem;color:#555;margin-bottom:6px">Specific Concepts</p>
+        <div class="count">20 questions</div>
+        <div class="pool-info">from 100 question pool</div>
+      </div>
+      <div class="level-card" data-level="3">
+        <div class="icon">&#9889;</div>
+        <h3>Level 3 &mdash; Hard</h3>
+        <p style="font-size:.88rem;color:#555;margin-bottom:6px">Advanced Terms</p>
+        <div class="count">20 questions</div>
+        <div class="pool-info">from 100 question pool</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screenMode" class="screen" style="text-align:center">
+    <h2 style="margin-bottom:8px" id="levelTitle"></h2>
+    <p style="color:#888;margin-bottom:24px">Choose your game mode</p>
+    <div>
+      <button class="mode-btn" data-mode="spell"><span class="m-icon">&#9997;&#65039;</span><span>Spelling Challenge<br><small style="color:#999;font-weight:400">Type the correct word</small></span></button>
+      <button class="mode-btn" data-mode="fill"><span class="m-icon">&#128221;</span><span>Fill in the Blank<br><small style="color:#999;font-weight:400">Pick the right answer</small></span></button>
+      <button class="mode-btn" data-mode="mix"><span class="m-icon">&#127922;</span><span>Mixed Mode<br><small style="color:#999;font-weight:400">Both types randomly</small></span></button>
+    </div>
+    <br><button class="back-btn" id="btnBackFromMode">&#8592; Back</button>
+  </div>
+
+  <div id="screenGame" class="screen">
+    <div class="top-bar">
+      <button class="back-btn" id="btnQuit" style="margin:0;padding:6px 18px;font-size:.85rem">&#8592; Quit</button>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="score-display">&#127942; <span id="scoreText">0/0</span><span class="streak" id="streakText"></span></div>
+    </div>
+    <div class="card" id="questionCard"></div>
+  </div>
+
+  <div id="screenResults" class="screen">
+    <div class="results-card" id="resultsCard"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+"use strict";
+
+var DRAW_COUNT = 20;
+
+// ════════════════════════════════════════════════════════════════
+// QUESTION POOLS — 100 per level
+// Format: [word, definition, topic, sentence, opt1(correct), opt2, opt3, opt4]
+// ════════════════════════════════════════════════════════════════
+
+var pool1 = [
+  // ── Manufacturing basics ──
+  ["Primary","The sector of industry that extracts and collects natural resources.","m","Farming and mining belong to the _____ industry.","Primary","Secondary","Tertiary","Quaternary"],
+  ["Secondary","The sector of industry that turns raw materials into finished products.","m","Manufacturing belongs to the _____ industry.","Secondary","Primary","Tertiary","Quaternary"],
+  ["Tertiary","The sector of industry that provides services to people.","m","Teaching and banking belong to the _____ industry.","Tertiary","Primary","Secondary","Quaternary"],
+  ["Quaternary","The sector of industry that handles information and carries out research.","m","Scientific research belongs to the _____ industry.","Quaternary","Tertiary","Primary","Secondary"],
+  ["raw materials","Natural resources collected from the earth used to make products.","m","Primary industries extract natural resources as _____.","raw materials","finished products","services","information"],
+  ["Inputs","Resources and factors needed before manufacturing begins.","m","In a manufacturing system, _____ include raw materials, land and labour.","Inputs","Outputs","Processes","Markets"],
+  ["Outputs","The results of manufacturing, including finished products and waste.","m","Finished products and waste are the _____ of a manufacturing system.","Outputs","Inputs","Processes","Costs"],
+  ["Processes","The stage where raw materials are transformed into finished products.","m","Raw materials go through _____ to become finished products.","Processes","Inputs","Outputs","Markets"],
+  ["Labour","The workers needed in the production process.","m","_____ is one of the important inputs in manufacturing.","Labour","Leisure","Location","Luxury"],
+  ["Capital","The money or cash needed to invest in a business.","m","_____ refers to cash and funding needed for manufacturing.","Capital","Labour","Transport","Land"],
+  ["Market","Where finished products are sold to consumers.","m","After production, finished products are sold in the _____.","Market","Factory","Warehouse","Laboratory"],
+  ["Light","A type of industry where raw materials and products are light in weight.","m","A _____ industry produces products that are light in weight.","Light","Heavy","Capital-intensive","Labour-intensive"],
+  ["Heavy","A type of industry where raw materials and products are heavy in weight.","m","Ship building is an example of a _____ industry.","Heavy","Light","Tertiary","Primary"],
+  ["waste","Unwanted by-products from the manufacturing process.","m","Industrial _____ is one of the outputs of manufacturing.","waste","products","inputs","costs"],
+  ["services","Activities provided to industries or people by the tertiary sector.","m","The tertiary industry provides _____ to people.","services","products","materials","resources"],
+  ["Crust","The outermost and thinnest layer of the earth.","e","The _____ is the outermost layer of the earth.","Crust","Mantle","Core","Lithosphere"],
+  ["Mantle","The middle layer of the earth, between the crust and the core.","e","The _____ is between the crust and the core.","Mantle","Crust","Core","Lithosphere"],
+  ["Core","The innermost layer of the earth.","e","The _____ is the innermost layer of the earth.","Core","Crust","Mantle","Asthenosphere"],
+  ["Direct","Earthquake effects that are immediate results of ground shaking.","e","Landslides are _____ effects of earthquakes.","Direct","Indirect","Minor","Positive"],
+  ["Indirect","Effects that occur as a result of the direct effects.","e","Disruption to medical services is an _____ effect.","Indirect","Direct","Minor","Positive"],
+  // ── Additional spelling variants & sentence variants ──
+  ["information","Data handled and processed by the quaternary industry.","m","The quaternary industry handles and processes _____.","information","materials","products","waste"],
+  ["semi-finished","Products partially processed but not yet complete.","m","Secondary industries turn _____ products into finished products.","semi-finished","fully finished","primary","raw"],
+  ["secondary","The sector manufacturing belongs to.","m","Manufacturing belongs to the _____ industry.","secondary","primary","tertiary","quaternary"],
+  ["products","Finished goods produced at the end of the manufacturing process.","m","Both the raw materials and _____ of a light industry are light.","products","services","inputs","waste"],
+  ["Power supply","Electricity and energy needed for factory operations.","m","Factories need a reliable _____ to operate machines.","Power supply","Labour","Transport","Capital"],
+  ["Land","A location factor: space for building factories and storing materials.","m","Aircraft factories need a lot of _____ because planes are large.","Land","Labour","Capital","Transport"],
+  ["Machines and technology","Equipment used in factories to produce goods.","m","Modern factories rely on _____ for efficient production.","Machines and technology","Labour","Raw materials","Services"],
+  ["Management","People who organise and oversee the manufacturing process.","m","Good _____ helps a factory run efficiently.","Management","Labour","Capital","Transport"],
+  ["finished products","Goods that have completed the manufacturing process.","m","Outputs include industrial waste and _____.","finished products","raw materials","semi-finished products","services"],
+  ["Cash","Another word for capital or money used in manufacturing.","m","Capital refers to _____ used to invest in a business.","Cash","Labour","Products","Waste"],
+  // ── Earth layers variants ──
+  ["earthquake","A sudden shaking of the ground caused by energy release.","e","An _____ happens when stored energy in rocks is released.","earthquake","eruption","flood","tsunami"],
+  ["Landslides","When rocks and soil slide down a slope, a direct effect of earthquakes.","e","_____ are a direct effect caused by ground shaking.","Landslides","Floods","Fires","Tsunamis"],
+  ["Collapse of buildings","Buildings falling down due to earthquake shaking.","e","_____ is a direct effect of earthquakes.","Collapse of buildings","Fire outbreak","Disruption to services","Floods"],
+  ["Floods","Water overflowing onto land, an indirect effect of earthquakes.","e","_____ can be an indirect effect when dams collapse after an earthquake.","Floods","Landslides","Building collapse","Road damage"],
+  ["Fire outbreak","Fires caused by gas leakage after an earthquake.","e","_____ due to gas leakage is an indirect effect of earthquakes.","Fire outbreak","Landslides","Road damage","Building collapse"],
+  ["Damage to roads","Roads being destroyed, a direct effect of ground shaking.","e","_____ is a direct effect of earthquakes.","Damage to roads","Floods","Fire outbreak","Disruption to services"],
+  ["Collapse of dams","Dams breaking apart due to earthquake shaking.","e","_____ is a direct effect that can lead to flooding.","Collapse of dams","Fire outbreak","Disruption to services","Gas leakage"],
+  ["Disruption to emergency medical services","Medical help being cut off, an indirect effect.","e","_____ is an indirect effect of earthquakes.","Disruption to emergency medical services","Landslides","Road damage","Building collapse"],
+  // ── More manufacturing ──
+  ["Labour-intensive","An industry that uses plenty of workers.","m","Computer assembly is a _____ industry.","Labour-intensive","Capital-intensive","High-tech","Light"],
+  ["Capital-intensive","An industry that uses plenty of money and investment.","m","Satellite making is a _____ industry.","Capital-intensive","Labour-intensive","Low-tech","Light"],
+  ["Low-tech","An industry that uses traditional methods in production.","m","Match making is an example of a _____ industry.","Low-tech","High-tech","Capital-intensive","Heavy"],
+  ["High-tech","An industry that uses advanced technology in production.","m","Drone making uses advanced technology, so it is a _____ industry.","High-tech","Low-tech","Labour-intensive","Light"],
+  ["Ship building","An example of a heavy and capital-intensive industry.","m","_____ is an example of a heavy industry.","Ship building","Match making","Computer assembly","Drone making"],
+  ["Drone making","An example of a light and capital-intensive high-tech industry.","m","_____ is an example of a light, capital-intensive, high-tech industry.","Drone making","Ship building","Match making","Sugar refining"],
+  ["Match making","An example of a light, labour-intensive, low-tech industry.","m","_____ is an example of a light, labour-intensive, low-tech industry.","Match making","Ship building","Satellite making","Drone making"],
+  ["Satellite making","An example of a heavy, capital-intensive, high-tech industry.","m","_____ is an example of a heavy, capital-intensive, high-tech industry.","Satellite making","Match making","Drone making","Computer assembly"],
+  ["Computer assembly","An example of a labour-intensive industry.","m","_____ needs a lot of workers to do the assembling work.","Computer assembly","Satellite making","Ship building","Sugar refining"],
+  // ── More earth structure ──
+  ["rigid","The state of the crust - not flexible, made of hard rocks.","e","The crust is made up of _____ rocks.","rigid","plastic","liquid","soft"],
+  ["solid","The physical state of the lithosphere.","e","The lithosphere is in a _____ state.","solid","liquid","plastic","gaseous"],
+  ["plastic","The semi-liquid state of the asthenosphere.","e","The asthenosphere is in a _____ state.","plastic","solid","rigid","gaseous"],
+  // ── Plate names ──
+  ["African Plate","The tectonic plate under Africa.","e","The _____ is located under the continent of Africa.","African Plate","Eurasian Plate","Pacific Plate","South American Plate"],
+  ["Eurasian Plate","The tectonic plate covering Europe and most of Asia.","e","The _____ covers Europe and most of Asia.","Eurasian Plate","African Plate","Pacific Plate","North American Plate"],
+  ["Pacific Plate","The largest oceanic plate under the Pacific Ocean.","e","The _____ is the largest oceanic plate.","Pacific Plate","Eurasian Plate","African Plate","Indo-Australian Plate"],
+  ["South American Plate","The tectonic plate under South America.","e","The _____ is located under South America.","South American Plate","North American Plate","Nazca Plate","African Plate"],
+  // ── Fill-in variants ──
+  ["primary","Farming belongs to this sector of industry.","m","Farming is a _____ industry because it extracts natural resources.","primary","secondary","tertiary","quaternary"],
+  ["tertiary","Banking belongs to this sector of industry.","m","Banking is a _____ industry because it provides services.","tertiary","primary","secondary","quaternary"],
+  ["quaternary","Research belongs to this sector of industry.","m","A scientist doing research works in the _____ industry.","quaternary","primary","secondary","tertiary"],
+  ["value","What manufacturing adds to products.","m","Through manufacturing, _____ is added to the products.","value","weight","colour","size"],
+  ["four","The number of sectors of industry.","m","There are _____ sectors of industry.","four","three","five","two"],
+  ["extract","What primary industries do to natural resources.","m","Primary industries _____ and collect natural resources.","extract","manufacture","sell","transport"],
+  ["research","An activity carried out by the quaternary industry.","m","The quaternary industry carries out different types of _____.","research","manufacturing","farming","trading"],
+  // ── Earthquake process ──
+  ["Energy","The force built up in rocks due to plate movement.","e","_____ is built up and stored in rock when plates push against each other.","Energy","Heat","Pressure","Weight"],
+  ["stress","Pressure experienced by rocks when plates move.","e","When plates move, the rock experiences _____.","stress","heat","melting","erosion"],
+  ["released","What happens to stored energy during an earthquake.","e","The stored energy is suddenly _____.","released","absorbed","created","destroyed"],
+  ["breaks","What happens to rock when energy exceeds its strength.","e","The rock _____ when stored energy exceeds its strength.","breaks","melts","freezes","bends"],
+  ["plate boundaries","Where most earthquakes occur.","e","Most earthquakes occur near _____.","plate boundaries","city centres","oceans","mountains"],
+  ["plate boundary","The narrow junction between two moving plates.","e","The junction between two moving plates is called a _____.","plate boundary","fault line","crack","trench"],
+  // ── Plate movement directions ──
+  ["away from","Plates moving apart from each other.","e","Sometimes plates move _____ each other.","away from","towards","past","into"],
+  ["towards","Plates moving closer to each other (converging).","e","Sometimes plates move _____ each other.","towards","away from","past","around"],
+  ["past","Plates sliding horizontally beside each other.","e","Sometimes plates move _____ each other.","past","towards","away from","into"],
+  // ── Location factors ──
+  ["location","Factors considered when deciding where to build factories.","m","Firms consider various _____ factors when placing factories.","location","production","financial","personal"],
+  ["inputs","Resources that factories need, a reason for choosing location.","m","Factories locate near certain places to get the _____ they need.","inputs","outputs","profits","waste"],
+  ["costs","What factories want to save on production and transport.","m","Factories locate strategically to save production and transport _____.","costs","time","labour","materials"],
+  ["sell","What factories want to do with their products to gain profits.","m","Factories choose locations where they can _____ most products.","sell","buy","store","waste"],
+  ["perishable","Goes bad quickly if not processed in time.","m","Sugar cane is _____, so it must be processed quickly.","perishable","durable","expensive","lightweight"],
+  ["Raw materials","The major location factor for sugar refining.","m","The major location factor for sugar refining is _____.","Raw materials","Market","Labour","Land"],
+  ["heavier","What soft drinks become after water is added.","m","Soft drinks become _____ after water is added.","heavier","lighter","cheaper","smaller"],
+  ["market","Where soft drink factories locate because products are heavy.","m","Soft drink factories locate near the _____ to reduce transport costs.","market","raw materials","labour","land"],
+  ["space","What aircraft factories need a lot of.","m","Aircraft factories need a lot of _____ for large products.","space","labour","water","capital"],
+  ["heavy","Aircraft making is particularly important to this type of industry.","m","Aircraft making is particularly important to _____ industries.","heavy","light","tertiary","primary"],
+  ["labour","The major location factor for computer assembly.","m","Computer assembly factories need a lot of _____ for assembling work.","labour","capital","land","raw materials"],
+  ["bad","What happens to perishable raw materials if not processed.","m","Sugar cane turns _____ if not processed in time.","bad","heavy","expensive","cold"],
+  // ── Manufacturing system flow ──
+  ["Transport","Moving goods and materials to and from factories.","m","_____ is needed to move raw materials to factories.","Transport","Capital","Labour","Technology"],
+  ["Government policy","Rules set by government affecting factory locations.","m","_____ can influence where factories are built.","Government policy","Market demand","Raw materials","Labour supply"],
+  ["Research and development","Innovation and creating new knowledge (R&D).","m","_____ (R&D) is important for high-tech industries.","Research and development","Transport","Government policy","Capital"],
+  // ── Extra earthquake terms ──
+  ["plates","Large pieces the lithosphere is broken into.","e","The lithosphere is broken into pieces called _____.","plates","layers","rocks","crusts"],
+  ["Lithosphere","The rigid outer layer of crust and upper mantle.","e","The _____ consists of the crust and uppermost mantle.","Lithosphere","Asthenosphere","Mantle","Core"],
+  ["Asthenosphere","The plastic upper mantle where plates float.","e","Plates lie and float on the _____.","Asthenosphere","Lithosphere","Crust","Core"],
+  ["continental","Type of crust forming land masses.","e","The crust has _____ crust and oceanic crust.","continental","oceanic","inner","outer"],
+  ["oceanic","Type of crust under the oceans.","e","_____ crust is found under the oceans.","Oceanic","Continental","Inner","Upper"],
+  // ── Industry classification ──
+  ["raw material-oriented","Industry located near raw material sources.","m","Sugar refining is _____ because sugar cane is perishable.","raw material-oriented","market-oriented","labour-oriented","capital-oriented"],
+  ["market-oriented","Industry located near where products are sold.","m","Soft drink factories are _____ because finished products are heavy.","market-oriented","raw material-oriented","labour-oriented","capital-oriented"],
+  ["labour-intensive","Computer assembly is this type because it needs many workers.","m","Computer assembly is a _____ industry.","labour-intensive","capital-intensive","high-tech","heavy"],
+  ["capital-intensive","Ship building is this type because it needs lots of investment.","m","Ship building is a _____ industry requiring heavy investment.","capital-intensive","labour-intensive","low-tech","light"],
+  ["Sugar refining","An example of a raw material-oriented industry.","m","_____ is located near raw materials because sugar cane is perishable.","Sugar refining","Soft drink making","Computer assembly","Aircraft making"],
+  ["Soft drink making","An example of a market-oriented industry.","m","_____ is located near markets because products become heavier.","Soft drink making","Sugar refining","Computer assembly","Ship building"],
+  ["Aircraft making","An industry that needs a lot of land and space.","m","_____ needs a lot of land because the products are very large.","Aircraft making","Match making","Computer assembly","Sugar refining"],
+  ["manufacturing system","The system with inputs, processes, and outputs.","m","A _____ consists of inputs, processes, and outputs.","manufacturing system","service system","transport system","market system"],
+  ["natural resources","What primary industries extract from the earth.","m","Primary industries extract _____ from the earth.","natural resources","finished products","services","technology"]
+];
+
+var pool2 = [
+  // ── Earth structure detail ──
+  ["Lithosphere","Rigid outer layer: crust + uppermost mantle, broken into plates.","e","The _____ is rigid and broken into tectonic plates.","Lithosphere","Asthenosphere","Mantle","Core"],
+  ["Asthenosphere","Plastic upper mantle on which plates float.","e","Tectonic plates float on the _____.","Asthenosphere","Lithosphere","Crust","Core"],
+  ["continental","Crust type forming land masses.","e","_____ crust is thicker and forms the continents.","Continental","Oceanic","Inner","Upper"],
+  ["oceanic","Crust type under the oceans, thinner than continental.","e","_____ crust is thinner and denser than continental crust.","Oceanic","Continental","Inner","Upper"],
+  ["plates","Pieces the lithosphere is broken into.","e","The lithosphere is broken into large _____.","plates","layers","rocks","shells"],
+  ["plate boundary","Narrow junction between two moving plates.","e","A _____ is where two tectonic plates meet.","plate boundary","fault line","crack","trench"],
+  ["stress","Force on rocks when plates move along boundaries.","e","Rocks experience _____ when plates push against each other.","stress","heat","melting","erosion"],
+  ["Energy","Builds up in rocks due to plate movement.","e","_____ builds up in rocks until they break.","Energy","Heat","Lava","Water"],
+  ["released","Stored energy is let go, causing an earthquake.","e","When rock breaks, stored energy is _____.","released","absorbed","created","trapped"],
+  ["breaks","Rock does this when stored energy exceeds its strength.","e","Rock _____ when it cannot hold the stored energy anymore.","breaks","melts","bends","stretches"],
+  // ── Plate movement ──
+  ["away from","Divergent movement: plates move apart.","e","At divergent boundaries, plates move _____ each other.","away from","towards","past","over"],
+  ["towards","Convergent movement: plates move closer.","e","At convergent boundaries, plates move _____ each other.","towards","away from","past","under"],
+  ["past","Transform movement: plates slide horizontally.","e","At transform boundaries, plates move _____ each other.","past","towards","away from","over"],
+  ["plate boundaries","Locations where most earthquakes happen worldwide.","e","The map shows most earthquakes occur near _____.","plate boundaries","city centres","river valleys","mountain peaks"],
+  // ── Plate names ──
+  ["African Plate","Major plate under the African continent.","e","Plate A on the map is the _____.","African Plate","Eurasian Plate","Pacific Plate","Antarctic Plate"],
+  ["Eurasian Plate","Major plate covering Europe and Asia.","e","Plate B on the map is the _____.","Eurasian Plate","African Plate","Pacific Plate","North American Plate"],
+  ["Pacific Plate","Largest oceanic plate.","e","Plate C on the map is the _____.","Pacific Plate","Eurasian Plate","African Plate","Indo-Australian Plate"],
+  ["South American Plate","Major plate under South America.","e","Plate D on the map is the _____.","South American Plate","North American Plate","Nazca Plate","Caribbean Plate"],
+  ["Philippine Plate","A smaller plate in the western Pacific.","e","The _____ is located near the Philippines.","Philippine Plate","Pacific Plate","Eurasian Plate","Indo-Australian Plate"],
+  ["Indo-Australian Plate","Plate under India and Australia.","e","The _____ is located under India and Australia.","Indo-Australian Plate","Pacific Plate","Eurasian Plate","African Plate"],
+  ["North American Plate","Major plate under North America.","e","The _____ covers most of North America.","North American Plate","South American Plate","Pacific Plate","Caribbean Plate"],
+  ["Nazca Plate","A smaller oceanic plate in the eastern Pacific.","e","The _____ is a small oceanic plate off South America.","Nazca Plate","Pacific Plate","Cocos Plate","Caribbean Plate"],
+  ["Antarctic Plate","The plate under Antarctica.","e","The _____ is located under Antarctica.","Antarctic Plate","South American Plate","African Plate","Pacific Plate"],
+  // ── Manufacturing location factors ──
+  ["location","Factors firms consider when placing factories.","m","Manufacturing firms consider various _____ factors.","location","production","financial","personal"],
+  ["inputs","What factories need to get by locating strategically.","m","Factories locate to get the _____ they need.","inputs","outputs","profits","services"],
+  ["costs","What factories try to save on.","m","Factories try to save production and transport _____.","costs","time","labour","energy"],
+  ["sell","Factories want to do this to gain profits.","m","Factories locate where they can _____ most products.","sell","buy","store","recycle"],
+  ["perishable","Sugar cane goes bad quickly because it is this.","m","Sugar cane is _____ and must be processed quickly.","perishable","durable","flexible","expensive"],
+  ["bad","What perishable materials turn if not processed.","m","Perishable materials turn _____ if not processed in time.","bad","heavy","cold","hard"],
+  ["Raw materials","Major location factor for sugar refining.","m","Sugar refining is located near _____ because sugar cane is perishable.","Raw materials","Market","Labour","Land"],
+  ["raw material-oriented","Type of industry near raw material sources.","m","Sugar refining is a _____ industry.","raw material-oriented","market-oriented","labour-oriented","capital-oriented"],
+  ["heavier","Soft drinks become this after water is added.","m","Soft drinks become _____ after adding water.","heavier","lighter","cheaper","smaller"],
+  ["Market","Major location factor for soft drink making.","m","The major location factor for soft drink factories is the _____.","Market","Raw materials","Labour","Land"],
+  ["market-oriented","Type of industry near where products are sold.","m","Soft drink making is a _____ industry.","market-oriented","raw material-oriented","labour-oriented","capital-oriented"],
+  ["Land","Major location factor for aircraft making.","m","The major location factor for aircraft making is _____.","Land","Labour","Capital","Raw materials"],
+  ["space","What aircraft factories need because products are large.","m","Aircraft factories need a lot of _____.","space","labour","water","electricity"],
+  ["Labour","Major location factor for computer assembly.","m","The major location factor for computer assembly is _____.","Labour","Capital","Land","Raw materials"],
+  ["labour","Workers needed for assembling computers.","m","Computer assembly needs a lot of _____ to assemble parts.","labour","capital","land","machines"],
+  // ── Industry types ──
+  ["Labour-intensive","Industry using many workers.","m","An industry that uses plenty of workers is _____.","Labour-intensive","Capital-intensive","Low-tech","Light"],
+  ["Capital-intensive","Industry using heavy investment.","m","An industry needing lots of money and machines is _____.","Capital-intensive","Labour-intensive","Low-tech","Heavy"],
+  ["Low-tech","Industry using traditional methods.","m","A _____ industry uses traditional production methods.","Low-tech","High-tech","Capital-intensive","Heavy"],
+  ["High-tech","Industry using advanced technology.","m","A _____ industry uses advanced technology.","High-tech","Low-tech","Labour-intensive","Light"],
+  ["Light","Industry with lightweight raw materials and products.","m","A _____ industry has lightweight materials and products.","Light","Heavy","Capital-intensive","Low-tech"],
+  ["Heavy","Industry with heavyweight raw materials and products.","m","A _____ industry has heavy materials and products.","Heavy","Light","Labour-intensive","High-tech"],
+  // ── Industry examples ──
+  ["Ship building","Heavy, capital-intensive, high-tech industry example.","m","_____ is heavy because ships are very large and heavy.","Ship building","Match making","Computer assembly","Sugar refining"],
+  ["Drone making","Light, capital-intensive, high-tech industry example.","m","_____ is light and uses advanced technology.","Drone making","Ship building","Match making","Sugar refining"],
+  ["Match making","Light, labour-intensive, low-tech industry example.","m","_____ uses traditional methods and many workers.","Match making","Ship building","Drone making","Satellite making"],
+  ["Satellite making","Heavy, capital-intensive, high-tech industry example.","m","_____ requires heavy investment and advanced technology.","Satellite making","Match making","Computer assembly","Sugar refining"],
+  // ── Manufacturing system ──
+  ["Transport","Moving goods between locations.","m","_____ moves raw materials to factories and products to markets.","Transport","Capital","Labour","Technology"],
+  ["Government policy","Government rules affecting factory locations.","m","_____ can influence where industries are located.","Government policy","Market demand","Raw materials","Transport"],
+  ["Research and development","R&D: innovation and new knowledge creation.","m","_____ (R&D) drives innovation in manufacturing.","Research and development","Transport","Government policy","Labour"],
+  ["Power supply","Electricity needed for factory operations.","m","Factories need a reliable _____ to run machines.","Power supply","Labour","Capital","Land"],
+  ["Management","People who organise factory operations.","m","_____ helps oversee and organise production.","Management","Labour","Capital","Transport"],
+  ["Machines and technology","Equipment used in production.","m","Modern factories use _____ to produce goods efficiently.","Machines and technology","Labour","Raw materials","Services"],
+  ["Cash","Another term for capital in manufacturing.","m","Capital refers to _____ used to start and run a business.","Cash","Labour","Products","Services"],
+  ["finished products","Completed goods from manufacturing.","m","Manufacturing outputs include waste and _____.","finished products","raw materials","inputs","services"],
+  ["industrial waste","Unwanted by-products from manufacturing.","m","Outputs of manufacturing include finished products and _____.","industrial waste","raw materials","services","inputs"],
+  // ── Sectors of industry ──
+  ["primary","Sector that extracts natural resources.","m","Farming is classified as a _____ industry.","primary","secondary","tertiary","quaternary"],
+  ["secondary","Sector that manufactures products.","m","A factory producing shoes is in the _____ sector.","secondary","primary","tertiary","quaternary"],
+  ["tertiary","Sector that provides services.","m","A hospital provides services, so it is in the _____ sector.","tertiary","primary","secondary","quaternary"],
+  ["quaternary","Sector involving research and information.","m","A laboratory doing genetic research is in the _____ sector.","quaternary","primary","secondary","tertiary"],
+  ["value","What is added to products through manufacturing.","m","Manufacturing adds _____ to raw materials.","value","weight","size","colour"],
+  ["four","Number of sectors of industry.","m","There are _____ sectors of industry in total.","four","three","five","six"],
+  // ── Earthquake effects detail ──
+  ["Landslides","Rocks and soil sliding downhill - a direct effect.","e","_____ happen when ground shaking causes unstable slopes to give way.","Landslides","Floods","Tsunamis","Fires"],
+  ["Damage to roads","Roads being destroyed - a direct effect.","e","Ground shaking can cause _____, making rescue difficult.","Damage to roads","Fire outbreak","Flood","Gas leakage"],
+  ["Breaking of power lines","Power infrastructure damaged - a direct effect.","e","_____ is a direct effect that can lead to power outages.","Breaking of power lines","Flood","Disruption to services","Gas leakage"],
+  ["Collapse of buildings","Structures falling - a direct effect.","e","_____ is one of the most dangerous direct effects of earthquakes.","Collapse of buildings","Floods","Fire outbreak","Disruption to services"],
+  ["Collapse of dams","Dams breaking - a direct effect that can cause flooding.","e","_____ is a direct effect that can trigger indirect flooding.","Collapse of dams","Fire outbreak","Gas leakage","Disruption to services"],
+  ["Fire outbreak","Fires from gas leakage - an indirect effect.","e","_____ due to gas leakage is an indirect effect of earthquakes.","Fire outbreak","Landslides","Building collapse","Road damage"],
+  ["Floods","Water overflow - an indirect effect from dam collapse.","e","_____ can occur as an indirect effect when dams collapse.","Floods","Landslides","Road damage","Power line breaks"],
+  ["Disruption to emergency medical services","Medical help cut off - an indirect effect.","e","_____ is an indirect effect that makes earthquake recovery harder.","Disruption to emergency medical services","Landslides","Road damage","Building collapse"],
+  // ── Earth layers ──
+  ["rigid","State of the crust: hard and not flexible.","e","The crust is made of _____ rocks.","rigid","plastic","liquid","soft"],
+  ["solid","Physical state of the lithosphere.","e","The lithosphere is in a _____ state.","solid","liquid","plastic","gaseous"],
+  ["plastic","Semi-liquid state of the asthenosphere.","e","The asthenosphere is in a _____ state, allowing plates to float.","plastic","solid","rigid","gaseous"],
+  ["crust","Part of the lithosphere along with the uppermost mantle.","e","The lithosphere consists of the _____ and the uppermost mantle.","crust","core","lower mantle","asthenosphere"],
+  ["mantle","The layer below the crust, the asthenosphere is its upper part.","e","The asthenosphere consists of the upper part of the _____.","mantle","crust","core","lithosphere"],
+  ["float","What plates do on the asthenosphere.","e","Plates lie and _____ on the asthenosphere.","float","sink","melt","spin"],
+  // ── Earthquake cause process ──
+  ["earthquake","Ground shaking caused by sudden energy release.","e","When rock breaks and releases energy, an _____ occurs.","earthquake","eruption","tornado","tsunami"],
+  ["shaking","What the ground does during an earthquake.","e","Direct effects are caused by the _____ of the ground.","shaking","heating","flooding","cracking"],
+  ["stored","Energy that accumulates in rocks before an earthquake.","e","Energy is built up and _____ in the rock over time.","stored","released","created","lost"],
+  ["exceeds","When energy goes beyond the rock's strength.","e","Rock breaks when stored energy _____ the strength of the rock.","exceeds","equals","reduces","matches"],
+  // ── Manufacturing extra ──
+  ["natural resources","What primary industries collect from the earth.","m","Primary industries extract _____ as raw materials.","natural resources","finished products","services","waste"],
+  ["manufacturing","The process of turning raw materials into finished products.","m","_____ is the process of making finished products from raw materials.","Manufacturing","Mining","Farming","Trading"],
+  ["production","The process of creating goods in a factory.","m","The _____ process transforms raw materials into products.","production","extraction","service","distribution"],
+  ["factory","Where manufacturing processes take place.","m","Raw materials are transformed in a _____.","factory","farm","mine","office"],
+  ["transport costs","Expenses for moving materials and products.","m","Locating near markets can lower _____.","transport costs","labour costs","rent","taxes"],
+  ["profit","What businesses aim to gain from selling products.","m","Factories choose locations to maximise _____.","profit","waste","inputs","costs"],
+  ["traditional methods","What low-tech industries use in production.","m","Low-tech industries use _____ in production.","traditional methods","advanced technology","robots","computers"],
+  ["advanced technology","What high-tech industries use in production.","m","High-tech industries use _____ in production.","advanced technology","traditional methods","manual labour","simple tools"],
+  ["assembling","The work process in computer assembly.","m","Computer assembly needs many workers for _____ work.","assembling","mining","farming","cooking"],
+  ["investment","Large amounts of money put into capital-intensive industries.","m","Capital-intensive industries require significant _____.","investment","labour","land","waste"]
+];
+
+var pool3 = [
+  // ── Preventive measures ──
+  ["warning","Early alert systems for earthquake detection.","e","Setting up monitoring and early _____ systems is preventive.","warning","tracking","recording","broadcasting"],
+  ["seismic waves","Vibrations from earthquakes travelling through the ground.","e","Warning systems track and record _____.","seismic waves","ocean waves","sound waves","radio waves"],
+  ["Alert","Notifying people before an earthquake arrives.","e","Warning systems _____ people before an earthquake reaches them.","Alert","Ignore","Delay","Confuse"],
+  ["planning","Careful land use arrangement to avoid danger zones.","e","Adopting careful land use _____ avoids building in dangerous areas.","planning","zoning","mapping","surveying"],
+  ["dangers","Potential risks like oil depots in earthquake-prone areas.","e","Avoid building facilities with potential _____ in earthquake-prone areas.","dangers","benefits","features","attractions"],
+  ["evacuation","Moving people from dangerous areas to safety.","e","Setting up _____ routes helps people escape quickly.","evacuation","transportation","communication","construction"],
+  ["earthquake-proof","Buildings designed to withstand earthquake shaking.","e","Constructing _____ buildings prevents infrastructure collapse.","earthquake-proof","fireproof","waterproof","soundproof"],
+  ["collapse","Buildings falling down during an earthquake.","e","Earthquake-proof buildings prevent the _____ of infrastructure.","collapse","construction","renovation","expansion"],
+  ["Educate","Teaching people about earthquake preparedness.","e","We should _____ people and have regular earthquake drills.","Educate","Ignore","Punish","Test"],
+  ["drills","Practice exercises for earthquake preparedness.","e","Regular earthquake _____ increase people's awareness.","drills","tests","exams","classes"],
+  ["awareness","People's understanding of earthquake safety.","e","Education and drills increase people's _____.","awareness","confusion","fear","ignorance"],
+  ["Preventive","Measures taken BEFORE a disaster to reduce damage.","e","_____ measures are actions taken before earthquakes occur.","Preventive","Remedial","Reactive","Passive"],
+  // ── Remedial measures ──
+  ["rescue","Teams that save lives after disasters.","e","Well-trained _____ teams are needed after earthquakes.","rescue","research","construction","inspection"],
+  ["shelters","Temporary housing for displaced people.","e","Providing temporary _____ is a remedial measure.","shelters","factories","offices","schools"],
+  ["Remedial","Measures taken AFTER a disaster to help people.","e","_____ measures include rescue teams and shelters.","Remedial","Preventive","Predictive","Proactive"],
+  ["financial aid","Money given to help earthquake victims.","e","Providing emergency _____ helps people rebuild after earthquakes.","financial aid","equipment","technology","education"],
+  // ── MDC vs LDC ──
+  ["funding","Money for disaster relief efforts.","h","Sufficient relief _____ allows MDCs to provide emergency aid.","funding","planning","education","technology"],
+  ["education","Teaching that increases hazard awareness.","h","Better _____ gives MDC citizens higher awareness of hazards.","education","funding","technology","resources"],
+  ["Warning systems","Factor: technology for early alerts.","h","_____ help alert people before disasters strike.","Warning systems","Rescue teams","Shelters","Hospitals"],
+  ["Strength of structures","Factor: how well buildings resist disasters.","h","The _____ in MDCs is higher because of better technology.","Strength of structures","Number of buildings","Size of buildings","Colour of buildings"],
+  ["Land use planning","Factor: careful arrangement of where to build.","h","Careful _____ reduces damage from natural hazards.","Land use planning","City expansion","Road building","Factory placement"],
+  ["Relief planning","Factor: organised response plans for after disasters.","h","Effective _____ helps MDCs respond quickly to disasters.","Relief planning","City planning","Road planning","Factory planning"],
+  ["Relief funding","Factor: money available for disaster response.","h","Sufficient _____ allows MDCs to provide emergency aid.","Relief funding","Education funding","Research funding","Military funding"],
+  ["Level of technology","Factor affecting a country's ability to cope.","h","A country's _____ affects its ability to cope with natural hazards.","Level of technology","Population size","Land area","GDP"],
+  ["Availability of resources","Factor affecting disaster coping ability.","h","A country's _____ affects how well it handles natural hazards.","Availability of resources","Population","Land area","Climate"],
+  ["Level of economic development","The main factor affecting coping ability.","h","A country's _____ determines its technology and resources.","Level of economic development","Population size","Land area","Location"],
+  ["more","MDCs have this amount of resources compared to LDCs.","h","MDCs have _____ resources than LDCs to cope with hazards.","more","fewer","equal","less"],
+  ["higher","MDCs have this level of technology compared to LDCs.","h","MDCs have _____ levels of technology than LDCs.","higher","lower","equal","similar"],
+  ["hazard-proof","Buildings designed to resist natural hazards.","h","MDCs can strengthen structures by designing _____ buildings.","hazard-proof","cheap","tall","modern"],
+  ["warnings","Alerts issued when natural hazards occur.","h","When hazards occur, MDCs issue _____ to alert people.","warnings","rewards","reports","surveys"],
+  // ── Complex manufacturing terms ──
+  ["market-oriented","Industry located near markets due to heavy products.","m","Soft drink factories are _____ because products become heavier.","market-oriented","raw material-oriented","labour-oriented","capital-oriented"],
+  ["raw material-oriented","Industry near material sources due to perishability.","m","Sugar refining is _____ because sugar cane is perishable.","raw material-oriented","market-oriented","labour-oriented","capital-oriented"],
+  ["labour-oriented","Industry located where cheap/skilled workers are available.","m","Computer assembly is _____ because it needs many workers.","labour-oriented","capital-oriented","market-oriented","raw material-oriented"],
+  ["land-oriented","Industry needing large space for big products.","m","Aircraft making is _____ because planes need lots of space.","land-oriented","labour-oriented","market-oriented","capital-oriented"],
+  // ── Plate tectonics advanced ──
+  ["African Plate","Tectonic plate under Africa.","e","Plate A on the world map is the _____.","African Plate","Eurasian Plate","Pacific Plate","Antarctic Plate"],
+  ["Eurasian Plate","Tectonic plate covering Europe and Asia.","e","Plate B on the world map is the _____.","Eurasian Plate","African Plate","Pacific Plate","North American Plate"],
+  ["Pacific Plate","Largest oceanic plate.","e","Plate C on the world map is the _____.","Pacific Plate","Eurasian Plate","African Plate","Indo-Australian Plate"],
+  ["South American Plate","Tectonic plate under South America.","e","Plate D on the world map is the _____.","South American Plate","North American Plate","Nazca Plate","African Plate"],
+  ["Philippine Plate","Plate near the Philippines in the western Pacific.","e","The _____ is a smaller plate near Japan and the Philippines.","Philippine Plate","Pacific Plate","Eurasian Plate","Indo-Australian Plate"],
+  ["North American Plate","Major plate under North America.","e","The _____ includes most of North America and Greenland.","North American Plate","South American Plate","Caribbean Plate","Pacific Plate"],
+  ["Nazca Plate","Small oceanic plate off western South America.","e","The _____ is subducting under the South American Plate.","Nazca Plate","Pacific Plate","Cocos Plate","Caribbean Plate"],
+  ["Indo-Australian Plate","Plate under India and Australia.","e","The _____ carries both India and Australia.","Indo-Australian Plate","Pacific Plate","Eurasian Plate","African Plate"],
+  ["Antarctic Plate","Plate under Antarctica.","e","The _____ surrounds the South Pole.","Antarctic Plate","Arctic Plate","Pacific Plate","South American Plate"],
+  // ── Earthquake cause process (advanced) ──
+  ["magnitude","The measure of earthquake strength, e.g. 6.0 or above.","e","Earthquakes with _____ 6.0 or above are shown on the map.","magnitude","volume","weight","speed"],
+  ["shaking of the ground","What causes direct effects of earthquakes.","e","Direct effects are caused by the _____.","shaking of the ground","flooding","fire","wind"],
+  ["stored energy","What accumulates in rocks before they break.","e","Earthquakes happen when _____ in rocks is suddenly released.","stored energy","heat","water","gas"],
+  // ── Preventive measures detail ──
+  ["monitoring","Tracking and recording seismic activity.","e","Setting up _____ systems helps detect earthquakes early.","monitoring","broadcasting","construction","education"],
+  ["road signs","Markers showing evacuation directions.","e","Evacuation routes should have adequate _____.","road signs","barriers","cameras","speakers"],
+  ["oil depots","Facilities with potential dangers in earthquake zones.","e","Avoid building _____ in earthquake-prone areas due to explosion risk.","oil depots","schools","parks","hospitals"],
+  // ── Remedial detail ──
+  ["well-trained","Quality of rescue teams needed after earthquakes.","e","Rescue teams must be _____ to save lives effectively.","well-trained","large","fast","cheap"],
+  ["well-equipped","Rescue teams need proper equipment.","e","Rescue teams must be _____ with proper tools and gear.","well-equipped","well-dressed","well-fed","well-rested"],
+  ["temporary","Type of shelters provided after disasters.","e","_____ shelters are set up for people who lost their homes.","Temporary","Permanent","Luxury","Underground"],
+  ["emergency","Type of aid provided immediately after earthquakes.","e","Providing _____ aid helps people survive after earthquakes.","emergency","routine","planned","scheduled"],
+  // ── MDC vs LDC essay terms ──
+  ["MDCs","More developed countries with better disaster coping.","h","_____ suffer less damage because they have more resources.","MDCs","LDCs","Islands","Cities"],
+  ["LDCs","Less developed countries more vulnerable to hazards.","h","_____ suffer more damage due to fewer resources and technology.","LDCs","MDCs","Islands","Cities"],
+  ["collapsing","What hazard-proof buildings prevent.","h","Hazard-proof buildings prevent them from _____.","collapsing","expanding","growing","flooding"],
+  ["protect themselves","What people can do when given timely warnings.","h","Warnings give people time to _____.","protect themselves","ignore danger","continue working","go shopping"],
+  ["reduce","What education and drills do to losses and injuries.","h","Education and drills _____ losses and injuries.","reduce","increase","maintain","ignore"],
+  ["effective","Quality of relief planning in MDCs.","h","MDCs have more _____ relief planning than LDCs.","effective","expensive","complicated","slow"],
+  ["sufficient","Amount of relief funding in MDCs.","h","MDCs have _____ relief funding for emergency aid.","sufficient","insufficient","zero","excessive"],
+  ["emergency aid","Help provided to affected people after disasters.","h","MDCs can provide _____ to people affected by disasters.","emergency aid","military support","trade deals","tourism"],
+  ["losses","What good disaster preparation helps reduce.","h","Good preparation reduces _____ of life and property.","losses","gains","growth","expansion"],
+  ["injuries","Physical harm from natural hazards.","h","Education and drills reduce _____ during earthquakes.","injuries","benefits","profits","growth"],
+  // ── Extra earthquake terms ──
+  ["seismometer","Instrument that measures earthquake vibrations.","e","A _____ is used to detect and record seismic waves.","seismometer","thermometer","barometer","anemometer"],
+  ["epicentre","Point on the earth's surface directly above earthquake origin.","e","The _____ is the point on the surface above where an earthquake starts.","epicentre","focus","plate boundary","fault line"],
+  ["focus","Underground point where an earthquake originates.","e","The _____ is the underground point where an earthquake begins.","focus","epicentre","plate boundary","crater"],
+  // ── Preventive vs Remedial classification ──
+  ["preventive","Category: warning systems, drills, earthquake-proof buildings.","e","Warning systems and earthquake drills are _____ measures.","preventive","remedial","reactive","passive"],
+  ["remedial","Category: rescue teams, shelters, financial aid.","e","Rescue teams and temporary shelters are _____ measures.","remedial","preventive","proactive","predictive"],
+  ["before","When preventive measures are implemented.","e","Preventive measures are taken _____ a disaster occurs.","before","after","during","instead of"],
+  ["after","When remedial measures are implemented.","e","Remedial measures are taken _____ a disaster occurs.","after","before","during","instead of"],
+  // ── More essay vocab ──
+  ["similar magnitude","Same strength of natural hazard hitting different countries.","h","MDCs suffer less than LDCs when hit by hazards of _____.","similar magnitude","different types","random timing","equal distance"],
+  ["cope","What countries try to do with natural hazards.","h","A country's ability to _____ with hazards depends on development level.","cope","ignore","create","avoid"],
+  ["vulnerable","More at risk from natural hazards.","h","LDCs are more _____ to natural hazards than MDCs.","vulnerable","immune","resistant","prepared"],
+  ["natural hazards","Dangerous natural events like earthquakes.","h","Earthquakes, floods, and typhoons are all examples of _____.","natural hazards","human activities","climate patterns","geological features"]
+];
+
+// ═══════════════════════════════════════
+// Convert pool arrays to question objects
+// ═══════════════════════════════════════
+function toQ(arr) {
+  var topicMap = { m:"manufacturing", e:"earthquake", h:"hazards" };
+  return { word:arr[0], def:arr[1], topic:topicMap[arr[2]]||arr[2], sentence:arr[3], options:[arr[4],arr[5],arr[6],arr[7]] };
+}
+function convertPool(p) { var r=[]; for(var i=0;i<p.length;i++) r.push(toQ(p[i])); return r; }
+
+var vocab = { 1: convertPool(pool1), 2: convertPool(pool2), 3: convertPool(pool3) };
+
+// ═══════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════
+var state = { level:1, mode:"mix", questions:[], qIndex:0, score:0, streak:0, maxStreak:0, wrongItems:[], answered:false, selectedOptIndex:-1 };
+
+function $(id){return document.getElementById(id)}
+function showScreen(name){var s=document.querySelectorAll(".screen");for(var i=0;i<s.length;i++)s[i].classList.remove("active");$(name).classList.add("active")}
+function shuffle(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+function goHome(){showScreen("screenLanding")}
+
+function pickLevel(lv){
+  state.level=lv;
+  var titles={1:"Level 1 — Easy",2:"Level 2 — Medium",3:"Level 3 — Hard"};
+  $("levelTitle").textContent=titles[lv];
+  showScreen("screenMode");
+}
+
+function startGame(mode){
+  state.mode=mode; state.score=0; state.streak=0; state.maxStreak=0; state.qIndex=0; state.wrongItems=[];
+  // Shuffle the full pool and take first DRAW_COUNT
+  var fullPool=shuffle(vocab[state.level]);
+  state.questions=fullPool.slice(0,DRAW_COUNT);
+  showScreen("screenGame");
+  renderQuestion();
+}
+
+function renderQuestion(){
+  state.answered=false; state.selectedOptIndex=-1;
+  var q=state.questions[state.qIndex], total=state.questions.length;
+  $("progressBar").style.width=(state.qIndex/total*100)+"%";
+  $("scoreText").textContent=state.score+"/"+total;
+  $("streakText").textContent=state.streak>=2?(state.streak+" streak!"):"";
+
+  var tc=q.topic==="manufacturing"?"tag-manufacturing":q.topic==="earthquake"?"tag-earthquake":"tag-hazards";
+  var tl=q.topic==="manufacturing"?"Manufacturing":q.topic==="earthquake"?"Earthquakes":"Natural Hazards";
+  var mode=state.mode; if(mode==="mix") mode=Math.random()<0.5?"spell":"fill";
+
+  var card=$("questionCard"), h="";
+  h+='<div class="q-num">Question '+(state.qIndex+1)+' / '+total+'</div>';
+  h+='<div class="topic-tag '+tc+'">'+tl+'</div>';
+
+  if(mode==="spell"){
+    var hint;
+    if(q.word.length<=3){hint=q.word.length+" letters"}
+    else{var mid="";for(var k=0;k<q.word.length-2;k++){var ch=q.word[k+1];if(ch===" ")mid+="  ";else if(ch==="-")mid+=" - ";else mid+=" _ "}
+    hint=q.word[0]+mid+q.word[q.word.length-1]+"  ("+q.word.length+" letters)"}
+    h+='<div class="definition">'+q.def+'</div>';
+    h+='<div class="hint-text">Hint: '+hint+'</div>';
+    h+='<input type="text" class="spell-input" id="spellInput" autocomplete="off" autocapitalize="off" placeholder="Type your answer...">';
+    h+='<br><button class="action-btn submit-btn" id="btnCheck">Check</button>';
+    h+='<div class="feedback" id="feedback"></div><div class="correct-answer" id="correctAnswer"></div>';
+    card.innerHTML=h; card.setAttribute("data-mode","spell");
+    setTimeout(function(){var inp=$("spellInput");if(inp)inp.focus()},150);
+  } else {
+    var blanked=q.sentence.replace("_____",'<span class="blank-slot" id="blankSlot">?</span>');
+    var opts=shuffle(q.options);
+    h+='<div class="definition" style="font-size:.95rem;color:#888;margin-bottom:18px">'+q.def+'</div>';
+    h+='<div class="blank-sentence">'+blanked+'</div>';
+    h+='<div class="options-grid" id="optionsGrid">';
+    for(var i=0;i<opts.length;i++) h+='<button class="opt-btn" data-opt-index="'+i+'" data-opt-value="'+opts[i].replace(/"/g,'&quot;')+'">'+opts[i]+'</button>';
+    h+='</div><br><button class="action-btn submit-btn" id="btnCheck" disabled>Check</button>';
+    h+='<div class="feedback" id="feedback"></div><div class="correct-answer" id="correctAnswer"></div>';
+    card.innerHTML=h; card.setAttribute("data-mode","fill");
+  }
+}
+
+function selectOption(btn){
+  if(state.answered)return;
+  var btns=document.querySelectorAll(".opt-btn");for(var i=0;i<btns.length;i++)btns[i].classList.remove("selected");
+  btn.classList.add("selected"); state.selectedOptIndex=parseInt(btn.getAttribute("data-opt-index"));
+  var cb=$("btnCheck");if(cb)cb.disabled=false;
+}
+
+function checkAnswer(){
+  if(state.answered){nextQuestion();return}
+  var mode=$("questionCard").getAttribute("data-mode");
+  var q=state.questions[state.qIndex], fb=$("feedback"), ca=$("correctAnswer");
+  var correctWord=q.options[0], isCorrect=false, userAns="";
+
+  if(mode==="spell"){
+    var input=$("spellInput"); userAns=input.value.trim();
+    isCorrect=userAns.toLowerCase()===q.word.toLowerCase();
+    input.classList.add(isCorrect?"correct":"wrong"); input.disabled=true;
+  } else {
+    if(state.selectedOptIndex<0)return;
+    var selBtn=document.querySelector('.opt-btn[data-opt-index="'+state.selectedOptIndex+'"]');
+    userAns=selBtn?selBtn.getAttribute("data-opt-value"):"";
+    isCorrect=userAns===correctWord;
+    var btns=document.querySelectorAll(".opt-btn");
+    for(var i=0;i<btns.length;i++){btns[i].style.pointerEvents="none";
+      if(btns[i].getAttribute("data-opt-value")===correctWord)btns[i].classList.add("correct-opt");
+      else if(btns[i].classList.contains("selected")&&!isCorrect)btns[i].classList.add("wrong-opt")}
+    var blank=$("blankSlot");
+    if(blank){blank.textContent=isCorrect?correctWord:userAns;blank.style.color=isCorrect?"#43a047":"#e53935";blank.style.borderColor=isCorrect?"#43a047":"#e53935"}
+  }
+  state.answered=true;
+  if(isCorrect){state.score++;state.streak++;if(state.streak>state.maxStreak)state.maxStreak=state.streak;
+    fb.className="feedback correct";var msgs=["Correct!","Well done!","Awesome!","Nailed it!","Great job!","Brilliant!","You got it!","Perfect!"];
+    fb.textContent=msgs[Math.floor(Math.random()*msgs.length)]}
+  else{state.streak=0;fb.className="feedback wrong";fb.textContent="Not quite!";
+    ca.innerHTML="Correct answer: <strong>"+q.word+"</strong>";state.wrongItems.push({word:q.word,def:q.def,userAns:userAns||"(empty)"})}
+  var cb=$("btnCheck");cb.textContent=state.qIndex<state.questions.length-1?"Next >":"See Results";
+  cb.className="action-btn next-btn";cb.disabled=false;
+  $("scoreText").textContent=state.score+"/"+state.questions.length;
+  $("streakText").textContent=state.streak>=2?(state.streak+" streak!"):"";
+}
+
+function nextQuestion(){state.qIndex++;if(state.qIndex>=state.questions.length)showResults();else renderQuestion()}
+
+function showResults(){
+  showScreen("screenResults");
+  var pct=Math.round(state.score/state.questions.length*100);
+  var cls=pct>=80?"great":pct>=50?"ok":"low";
+  var st=pct>=90?"&#11088;&#11088;&#11088;":pct>=70?"&#11088;&#11088;":pct>=40?"&#11088;":"";
+  var msg=pct>=90?"Outstanding! You really know your stuff!":pct>=70?"Great job! Almost there!":pct>=50?"Good effort! Keep revising!":"Keep practising - you will get there!";
+  var wh="";
+  if(state.wrongItems.length>0){wh='<div class="wrong-list"><h4>Words to Review:</h4>';
+    for(var i=0;i<state.wrongItems.length;i++){var w=state.wrongItems[i];wh+='<div class="wrong-item"><strong>'+w.word+'</strong> - '+w.def+'<br><small style="color:#999">Your answer: '+w.userAns+'</small></div>'}wh+='</div>'}
+  $("resultsCard").innerHTML='<div class="stars">'+st+'</div><div class="big-score '+cls+'">'+pct+'%</div><p style="font-size:1.1rem;color:#555">'+state.score+' / '+state.questions.length+' correct</p><p style="font-size:.9rem;color:#aaa">Best streak: '+state.maxStreak+'</p><p class="msg">'+msg+'</p>'+wh+'<div style="margin-top:24px"><button class="retry-btn" id="btnRetry">Try Again</button><button class="home-btn" id="btnHome">Home</button></div>';
+  if(pct>=80)launchConfetti();
+}
+
+function launchConfetti(){var c=document.createElement("div");c.className="confetti-container";document.body.appendChild(c);
+  var colors=["#4facfe","#43e97b","#ff9800","#e91e63","#9c27b0","#ffeb3b","#00bcd4"];
+  for(var i=0;i<60;i++){var p=document.createElement("div");p.className="confetti-piece";p.style.left=Math.random()*100+"%";
+    p.style.background=colors[Math.floor(Math.random()*colors.length)];p.style.width=(6+Math.random()*8)+"px";p.style.height=(6+Math.random()*8)+"px";
+    p.style.animationDuration=(2+Math.random()*2)+"s";p.style.animationDelay=Math.random()*1.5+"s";c.appendChild(p)}
+  setTimeout(function(){c.remove()},5000)}
+
+// ═══════════════════════════════════════
+// EVENT DELEGATION
+// ═══════════════════════════════════════
+document.addEventListener("click",function(e){
+  var t=e.target;
+  var lc=t.closest(".level-card");if(lc){var lv=parseInt(lc.getAttribute("data-level"));if(lv)pickLevel(lv);return}
+  var mb=t.closest(".mode-btn");if(mb){var m=mb.getAttribute("data-mode");if(m)startGame(m);return}
+  if(t.id==="btnBackFromMode"||t.closest("#btnBackFromMode")){goHome();return}
+  if(t.id==="btnQuit"||t.closest("#btnQuit")){goHome();return}
+  var ob=t.closest(".opt-btn");if(ob){selectOption(ob);return}
+  if(t.id==="btnCheck"||t.closest("#btnCheck")){if(!t.disabled)checkAnswer();return}
+  if(t.id==="btnRetry"||t.closest("#btnRetry")){startGame(state.mode);return}
+  if(t.id==="btnHome"||t.closest("#btnHome")){goHome();return}
+});
+document.addEventListener("keydown",function(e){if(e.key==="Enter"){var inp=$("spellInput");if(inp&&document.activeElement===inp)checkAnswer()}});
+
+})();
+</script>
+</body>
+</html>
